@@ -7,7 +7,7 @@ import { generateDerangement } from '../utils/derangement';
 export default function CreateEventPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const [title, setTitle] = useState('Monito Monita Year End Party 2027');
+  const [title, setTitle] = useState('Year End Party 2026');
   const [names, setNames] = useState('');
   const [expiresAt, setExpiresAt] = useState('');
   const [loading, setLoading] = useState(false);

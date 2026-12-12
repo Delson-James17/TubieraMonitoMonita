@@ -324,6 +324,36 @@ textarea {
   color:#a4baac
 }
 
+.event-title-heading {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px
+}
+
+.event-title-heading h2 {
+  min-width:0;
+  overflow-wrap:anywhere
+}
+
+.edit-title-button {
+  min-height:40px;
+  flex-shrink:0;
+  padding:8px 12px
+}
+
+.edit-title-form {
+  display:grid;
+  gap:8px;
+  margin:12px 0 20px
+}
+
+.edit-title-form label {
+  color:#d6e4dc;
+  font-size:.85rem;
+  font-weight:600
+}
+
 .selected-event {
   border-color:#94dcb5
 }

@@ -5,7 +5,7 @@ export default function RevealPage() {
   const { eventId, name } = useParams();
   const [loading, setLoading] = useState(true);
   const [assignedTo, setAssignedTo] = useState<string | null>(null);
-  const [eventTitle, setEventTitle] = useState('Year End Party 2027');
+  const [eventTitle, setEventTitle] = useState('Year End Party 2026');
   const [error, setError] = useState('');
   const [revealed, setRevealed] = useState(false);
   const [showSurprise, setShowSurprise] = useState(false);
@@ -17,7 +17,7 @@ export default function RevealPage() {
         const { data: event, error: eventError } = await supabase.from('events').select('title,expires_at').eq('id', eventId).single();
         if (eventError || !event) throw new Error('This event is unavailable. Check with your organizer.');
         if (event.expires_at && new Date(event.expires_at).getTime() <= Date.now()) throw new Error('This event has expired. Contact your organizer.');
-        if (active) setEventTitle(event.title || 'Year End Party 2027');
+        if (active) setEventTitle(event.title || 'Year End Party 2026');
         const { data, error: personError } = await supabase.from('participants').select('assigned_to').eq('event_id', eventId).eq('name', name).single();
         if (personError || !data) throw new Error('Your name could not be found. Return to the event and select it again.');
         if (active) setAssignedTo(data.assigned_to);
