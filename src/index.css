@@ -345,6 +345,62 @@ textarea {
   background:#102119
 }
 
+.draw-animation {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex-direction:column;
+  gap:8px;
+  min-height:132px;
+  padding:18px;
+  border:1px solid #48604f;
+  border-radius:14px;
+  background:linear-gradient(135deg,#102119,#203c2d);
+  color:#ead194;
+  text-align:center
+}
+
+.draw-animation-icon {
+  font-size:32px;
+  animation:gift-jiggle .35s ease-in-out infinite alternate
+}
+
+.rolling-name {
+  min-height:24px;
+  color:#edf5f2;
+  animation:name-pop .1s ease-out
+}
+
+.invitation-card {
+  margin:20px 0 24px;
+  padding:24px 20px;
+  border:1px solid #9a8050;
+  border-radius:18px;
+  background:radial-gradient(ellipse at top,#785e2540,transparent 75%),#102119;
+  text-align:center
+}
+
+.invitation-card h2 {
+  margin:10px 0;
+  color:#f5e4b8;
+  font-size:1.45rem
+}
+
+.invitation-sparkle {
+  color:#ead194;
+  font-size:1.2rem
+}
+
+@keyframes gift-jiggle {
+  from { transform:rotate(-10deg) scale(.96) }
+  to { transform:rotate(10deg) scale(1.06) }
+}
+
+@keyframes name-pop {
+  from { opacity:.4; transform:translateY(3px) }
+  to { opacity:1; transform:translateY(0) }
+}
+
 .unlock-form {
   display:flex;
   gap:10px;
