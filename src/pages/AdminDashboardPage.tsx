@@ -15,6 +15,9 @@ export default function AdminDashboardPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [assignmentsUnlocked, setAssignmentsUnlocked] = useState(false);
+  const [organizerPassword, setOrganizerPassword] = useState('');
+  const [deletingEventId, setDeletingEventId] = useState('');
   useEffect(() => {
     let active = true;
     if (!user) return;
@@ -38,6 +41,10 @@ export default function AdminDashboardPage() {
   const selected = events.find(e => e.id === selectedEventId);
   const expired = !!selected?.expires_at && new Date(selected.expires_at).getTime() <= Date.now();
   const hasDraw = participants.some(p => p.assigned_to);
+  const duplicateRecipients = Object.entries(participants.reduce<Record<string, number>>((counts, p) => {
+    if (p.assigned_to) counts[p.assigned_to] = (counts[p.assigned_to] ?? 0) + 1;
+    return counts;
+  }, {})).filter(([, count]) => count > 1);
   const runDraw = async () => {
     if (busy || loadingPeople || participants.length < 2 || expired) return;
     if (hasDraw && !window.confirm('Run a new draw? This will change existing recipients, including those already revealed.')) return;
@@ -49,9 +56,45 @@ export default function AdminDashboardPage() {
         if (error || !data?.length) throw new Error('Draw could not be completed. Some assignments may have changed. Run the draw again before sharing results.');
       }
       setParticipants(participants.map((p, i) => ({ ...p, assigned_to: assignments[i] })));
-      setNotice('Draw complete! Everyone has a recipient. You can now share your event.');
+      const recipientCounts = assignments.reduce<Record<string, number>>((counts, recipient) => {
+        counts[recipient] = (counts[recipient] ?? 0) + 1;
+        return counts;
+      }, {});
+      const duplicates = Object.entries(recipientCounts).filter(([, count]) => count > 1);
+      setNotice(duplicates.length
+        ? `May magkakapareho: ${duplicates.map(([recipient, count]) => `${recipient} (${count} beses)`).join(', ')}.`
+        : 'Magkakaiba lahat! Walang naulit na nabunot.');
     } catch (err) { setError(err instanceof Error ? err.message : 'Could not complete the draw. Please try again.'); }
     finally { setBusy(false); }
+  };
+  const unlockAssignments = async () => {
+    if (!user || !organizerPassword || busy) return;
+    setBusy(true); setError('');
+    try {
+      const { error: authError } = await supabase.auth.signInWithPassword({ email: user.email!, password: organizerPassword });
+      if (authError) throw new Error('Incorrect password. Try again.');
+      setAssignmentsUnlocked(true);
+      setOrganizerPassword('');
+    } catch (err) { setError(err instanceof Error ? err.message : 'Could not unlock assignments.'); }
+    finally { setBusy(false); }
+  };
+  const deleteEvent = async (event: GiftEvent) => {
+    if (busy || deletingEventId) return;
+    if (!window.confirm(`Delete “${event.title}” and all of its participants? This cannot be undone.`)) return;
+    setBusy(true); setDeletingEventId(event.id); setError(''); setNotice('');
+    try {
+      const { error: peopleError } = await supabase.from('participants').delete().eq('event_id', event.id);
+      if (peopleError) throw peopleError;
+      const { error: eventError } = await supabase.from('events').delete().eq('id', event.id).eq('created_by', user!.id);
+      if (eventError) throw eventError;
+      const remaining = events.filter(item => item.id !== event.id);
+      setEvents(remaining);
+      setSelectedEventId(remaining[0]?.id ?? '');
+      setParticipants([]);
+      setAssignmentsUnlocked(false);
+      setNotice('Event deleted.');
+    } catch (err) { setError(err instanceof Error ? err.message : 'Could not delete this event. Please try again.'); }
+    finally { setBusy(false); setDeletingEventId(''); }
   };
   const copy = async () => {
     try { await navigator.clipboard.writeText(`${window.location.origin}/event/${selectedEventId}`); setNotice('Invite link copied!'); }
@@ -59,7 +102,7 @@ export default function AdminDashboardPage() {
   };
   return <main className="auth-root"><section className="auth-box" style={{ maxWidth: 1040 }}><p className="eyebrow">The joy starts here</p><h1 className="auth-title">Your gift exchanges</h1><p className="intro">Manage your people, make the draw, and share a little magic.</p>
     {error && <p className="auth-error" role="alert">{error}</p>}{notice && <p className="notice" role="status">{notice}</p>}
-    <div className="dashboard-grid"><aside><div className="actions"><Link className="button" to="/create">+ New exchange</Link></div>{loadingEvents ? <p role="status">Loading events…</p> : events.length === 0 ? <p className="empty">Your first exchange is waiting to happen.</p> : <div className="participant-list">{events.map(e => <button className={`auth-button ${selectedEventId === e.id ? '' : 'secondary'}`} style={{ textAlign: 'left', flexDirection: 'column', alignItems: 'flex-start' }} key={e.id} disabled={busy} aria-pressed={selectedEventId === e.id} onClick={() => { if (selectedEventId === e.id) return; setLoadingPeople(true); setParticipants([]); setSelectedEventId(e.id); setError(''); setNotice(''); }}><span>{e.title}</span><small>{new Date(e.created_at).toLocaleDateString()} · {e.expires_at && new Date(e.expires_at).getTime() <= Date.now() ? 'Expired' : 'Open'}</small></button>)}</div>}</aside>
-    <div>{selected ? <><h2>{selected.title}</h2><p className="helper">{participants.length} participants · {expired ? 'Event expired' : hasDraw ? 'Assignments available' : 'Ready for a draw'}</p><div className="actions"><button className="auth-button" onClick={runDraw} disabled={busy || loadingPeople || participants.length < 2 || expired}>{busy ? 'Drawing…' : hasDraw ? 'Re-draw names' : 'Run the draw'}</button><button className="auth-button secondary" disabled={busy} onClick={copy}>Copy invite</button><Link className="button secondary" to={`/event/${selectedEventId}`}>Open event</Link></div><p className="helper" style={{ marginBottom: 16 }}>Organizer view: assignments are visible below.</p>{loadingPeople ? <p role="status">Loading participants…</p> : <div className="participant-list">{participants.map(p => <div className="participant-row" key={p.id}><span>{p.name}</span><strong>{p.assigned_to ?? 'Not drawn'}</strong></div>)}{participants.length === 0 && <p className="empty">No participants in this event.</p>}</div>}</> : <p className="empty">Create an exchange to get started.</p>}</div></div>
+    <div className="dashboard-grid"><aside><div className="actions"><Link className="button" to="/create">+ New exchange</Link></div>{loadingEvents ? <p role="status">Loading events…</p> : events.length === 0 ? <p className="empty">Your first exchange is waiting to happen.</p> : <div className="participant-list">{events.map(e => <div className={`participant-row event-card ${selectedEventId === e.id ? 'selected-event' : ''}`} key={e.id}><button className="event-select" disabled={busy} aria-pressed={selectedEventId === e.id} onClick={() => { if (selectedEventId === e.id) return; setLoadingPeople(true); setParticipants([]); setSelectedEventId(e.id); setAssignmentsUnlocked(false); setError(''); setNotice(''); }}><span>{e.title}</span><small>{new Date(e.created_at).toLocaleDateString()} · {e.expires_at && new Date(e.expires_at).getTime() <= Date.now() ? 'Expired' : 'Open'}</small></button><button type="button" className="delete-event" disabled={busy} onClick={() => void deleteEvent(e)}>{deletingEventId === e.id ? 'Deleting…' : 'Delete'}</button></div>)}</div>}</aside>
+    <div>{selected ? <><h2>{selected.title}</h2><p className="helper">{participants.length} participants · {expired ? 'Event expired' : hasDraw ? 'Assignments available' : 'Ready for a draw'}</p><div className="actions"><button className="auth-button" onClick={runDraw} disabled={busy || loadingPeople || participants.length < 2 || expired}>{busy ? 'Drawing…' : hasDraw ? 'Re-draw names' : 'Run the draw'}</button><button className="auth-button secondary" disabled={busy} onClick={copy}>Copy invite</button><Link className="button secondary" to={`/event/${selectedEventId}`}>Open event</Link></div>{duplicateRecipients.length > 0 && <p className="auth-error" role="status">May magkakapareho: {duplicateRecipients.map(([recipient, count]) => `${recipient} (${count} beses)`).join(', ')}.</p>}{hasDraw && duplicateRecipients.length === 0 && <p className="notice" role="status">Magkakaiba lahat! Walang naulit na nabunot.</p>}<div className="organizer-lock"><div className="d-flex justify-content-between align-items-center gap-2"><div><strong>Organizer assignments</strong><p className="helper">{assignmentsUnlocked ? 'Names are visible.' : 'Names are hidden. Enter your account password to check them.'}</p></div>{assignmentsUnlocked && <button className="auth-button secondary" onClick={() => setAssignmentsUnlocked(false)}>🔒 Lock names</button>}</div>{!assignmentsUnlocked && <form className="unlock-form" onSubmit={e => { e.preventDefault(); void unlockAssignments(); }}><label className="sr-only" htmlFor="organizer-password">Account password</label><input id="organizer-password" type="password" autoComplete="current-password" value={organizerPassword} onChange={e => setOrganizerPassword(e.target.value)} placeholder="Organizer account password" required /><button className="auth-button" disabled={busy || !organizerPassword}>{busy ? 'Checking…' : '🔓 Unlock names'}</button></form>}</div>{loadingPeople ? <p role="status">Loading participants…</p> : <div className="participant-list">{participants.map(p => <div className="participant-row" key={p.id}><span>{p.name}</span><strong>{assignmentsUnlocked ? p.assigned_to ?? 'Not drawn' : hasDraw ? '🔒 Hidden' : 'Not drawn'}</strong></div>)}{participants.length === 0 && <p className="empty">No participants in this event.</p>}</div>}</> : <p className="empty">Create an exchange to get started.</p>}</div></div>
   </section></main>;
 }
