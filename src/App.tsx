@@ -36,7 +36,7 @@ export default function App() {
 
           {/* 🌍 Public pages */}
           <Route path="/event/:id" element={<EventPage />} />
-          <Route path="/reveal/:eventId/:name" element={<RevealPage />} />
+          <Route path="/reveal/:eventId/:token" element={<RevealPage />} />
 
           {/* 🔒 Admin */}
           <Route

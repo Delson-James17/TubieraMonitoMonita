@@ -37,7 +37,7 @@ export default function CreateEventPage() {
       const assignments = generateDerangement(participantList);
       const { data: event, error: eventError } = await supabase.from('events').insert({ title: title.trim(), created_by: user.id, expires_at: expiresAt ? new Date(expiresAt).toISOString() : null }).select('id').single();
       if (eventError) throw eventError;
-      const { error: participantsError } = await supabase.from('participants').insert(participantList.map((name, index) => ({ event_id: event.id, name, assigned_to: assignments[index] })));
+      const { error: participantsError } = await supabase.from('participants').insert(participantList.map((name, index) => ({ event_id: event.id, name, assigned_to: assignments[index], reveal_token: crypto.randomUUID() })));
       if (participantsError) {
         const { error: cleanupError } = await supabase.from('events').delete().eq('id', event.id);
         if (cleanupError) throw new Error('Participants could not be saved. An empty event remains in My events.');

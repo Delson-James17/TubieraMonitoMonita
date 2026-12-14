@@ -11,12 +11,15 @@ expiration dates to UTC; both public pages check expiration.
 Run `npm install`, then `npm run dev`. Validate with `npm run build` and `npm run lint`.
 Configure `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in your local `.env`.
 
-Backend limitations: the existing schema uses public name-based reveal links;
-these do not verify participant identity. Supabase row-level security must enforce
-organizer write access. The browser expiration check is a UI rule; database
-policies must enforce it for direct API access. Draw updates use separate requests,
-so an interrupted draw can leave partial assignments. Use a transactional database
-function for atomic draws before relying on this for sensitive exchanges.
+Security setup: run [`supabase/secure_reveal.sql`](supabase/secure_reveal.sql) in
+the Supabase SQL editor before deploying. Reveal pages then use private random
+participant tokens, and the public event page no longer lists participant names.
+Copy each participant's private link from the organizer dashboard after unlocking
+assignments, and send it only to that participant. Existing name-based reveal URLs
+will stop working. Keep organizer row-level security policies enabled and limited
+to events owned by the signed-in user. The browser expiration check is a UI rule;
+the reveal database function also checks expiration. Draw updates still use
+separate requests, so an interrupted draw can leave partial assignments.
 
 A modern **Secret Santa web application** built with **React, TypeScript, Supabase, and Bootstrap**.  
 It allows admins to create Secret Santa events, share them via link or QR code, and lets participants reveal their assigned recipient — **without needing an account**.
@@ -35,9 +38,7 @@ It allows admins to create Secret Santa events, share them via link or QR code, 
 - 🚪 Logout
 
 ### 🎅 Participant Features (No Login Required)
-- 🔗 Join via **shareable link**
-- 📸 Join via **QR Code**
-- 👆 Select your name from the list
+- 🔗 Open a private participant link from the organizer
 - 🎉 Reveal your Secret Santa recipient
 - ❄️ Clean, distraction-free UI (no navbar)
 
@@ -139,7 +140,7 @@ Rules:
 `/auth` | Login / Register |
 `/admin` | Admin dashboard |
 `/event/:id` | Public participant page |
-`/reveal/:eventId/:name` | Reveal Secret Santa |
+`/reveal/:eventId/:token` | Reveal Secret Santa |
 
 ---
 
