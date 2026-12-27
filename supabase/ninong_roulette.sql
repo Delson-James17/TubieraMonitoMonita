@@ -72,7 +72,7 @@ begin
   select jsonb_build_object(
     'title', c.title, 'name', p.name,
     'prizes', (select coalesce(jsonb_agg(jsonb_build_object('id', r.id, 'label', r.label, 'color', r.color, 'position', r.position) order by r.position), '[]'::jsonb) from public.roulette_prizes r where r.contest_id = c.id),
-    'history', (select coalesce(jsonb_agg(jsonb_build_object('attempt', s.attempt_no, 'label', r.label, 'spun_at', s.spun_at) order by s.attempt_no), '[]'::jsonb) from public.roulette_spins h join public.roulette_assignments s on s.id = h.assignment_id join public.roulette_prizes r on r.id = h.prize_id where h.person_id = p.id),
+    'history', (select coalesce(jsonb_agg(jsonb_build_object('attempt', s.attempt_no, 'label', r.label, 'spun_at', h.spun_at) order by s.attempt_no), '[]'::jsonb) from public.roulette_spins h join public.roulette_assignments s on s.id = h.assignment_id join public.roulette_prizes r on r.id = h.prize_id where h.person_id = p.id),
     'remaining', (select count(*) from public.roulette_assignments a where a.person_id = p.id and not exists(select 1 from public.roulette_spins h where h.assignment_id = a.id))
   ) into result;
   return result;
