@@ -114,6 +114,18 @@ src/
   - No login required
   - Access events via public links
 
+## Ninong Roulette
+
+Before using the roulette admin page, run [`supabase/ninong_roulette.sql`](supabase/ninong_roulette.sql)
+in the Supabase SQL editor. Sign in and open **Ninong Roulette** in the app
+navigation to create a contest, wheel entries, participants, and attempts. The
+admin can review or change unplayed assignments, add people and prize entries,
+and add attempts. Share each participant's private link from the results table;
+the base contest URL alone does not reveal or allow a spin. Spin requests run
+through database functions that save one predetermined assignment per attempt
+and serialize concurrent requests for the same participant. Results are
+available in the admin history and in the participant's link after refresh.
+
 ---
 
 ## 🔄 Draw Logic (Perfect Shuffle)

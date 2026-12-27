@@ -13,5 +13,5 @@ export default function AppHeader() {
     catch { setError('Sign out failed. Please try again.'); }
     finally { setBusy(false); }
   };
-  return <header className="app-header"><Link className="brand" to="/create">🎁 Monito Monita</Link><nav aria-label="Main navigation"><NavLink to="/create">Create event</NavLink><NavLink to="/admin">My events</NavLink><button disabled={busy} onClick={handleLogout}>{busy ? 'Signing out…' : 'Sign out'}</button></nav>{error && <span role="alert">{error}</span>}</header>;
+  return <header className="app-header"><Link className="brand" to="/create">🎁 Monito Monita</Link><nav aria-label="Main navigation"><NavLink to="/create">Create event</NavLink><NavLink to="/admin">My events</NavLink><NavLink to="/admin/roulette">Ninong Roulette</NavLink><button disabled={busy} onClick={handleLogout}>{busy ? 'Signing out…' : 'Sign out'}</button></nav>{error && <span role="alert">{error}</span>}</header>;
 }
