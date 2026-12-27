@@ -14,6 +14,7 @@ export default function RoulettePage() {
   const [loading, setLoading] = useState(true);
   const [spinning, setSpinning] = useState(false);
   const [rotation, setRotation] = useState(0);
+  const [spinDuration, setSpinDuration] = useState(5600);
   const [winner, setWinner] = useState<SpinResult | null>(null);
   const [error, setError] = useState('');
   const load = useCallback(async () => {
@@ -32,8 +33,11 @@ export default function RoulettePage() {
     if (spinError || !data) { setError(spinError?.message || 'Could not record your spin.'); setSpinning(false); void load(); return; }
     const result = data as SpinResult;
     const target = (360 - ((result.position + 0.5) * 360 / state.prizes.length) % 360 + 360) % 360;
-    setRotation(current => current + 6 * 360 + ((target - current % 360 + 360) % 360));
-    await new Promise(resolve => window.setTimeout(resolve, 5700));
+    const laps = 5 + Math.floor(Math.random() * 8);
+    const duration = 4600 + Math.floor(Math.random() * 2401);
+    setSpinDuration(duration);
+    setRotation(current => current + laps * 360 + ((target - current % 360 + 360) % 360));
+    await new Promise(resolve => window.setTimeout(resolve, duration + 100));
     setWinner(result); setSpinning(false);
     setState(current => current ? { ...current, remaining: Math.max(0, current.remaining - 1), history: [...current.history, { attempt: result.attempt, label: result.prize, spun_at: new Date().toISOString() }] } : current);
   };
@@ -43,8 +47,7 @@ export default function RoulettePage() {
     <p className="eyebrow">A little spin, a lovely surprise</p><h1 className="auth-title">Ninong Roulette 🎡</h1>
     {loading ? <p role="status">Setting up your wheel…</p> : error && !state ? <p className="auth-error" role="alert">{error}</p> : state ? <>
       <p className="intro">{state.title}<br /><strong className="roulette-player-name">Hi, {state.name}!</strong></p>
-      <div className={`roulette-wheel-frame ${spinning ? 'roulette-is-spinning' : ''}`}><span className="roulette-pointer" aria-hidden="true">▼</span><div className="roulette-wheel" style={{ background: wheelBackground, transform: `rotate(${rotation}deg)` }}><div className="roulette-wheel-labels">{state.prizes.map((prize, index) => <span key={prize.id} style={{ transform: `rotate(${index * segment + segment / 2}deg) translateY(-clamp(72px, 17vw, 116px)) rotate(90deg)` }}>{prize.label}</span>)}</div><div className="roulette-wheel-hub">🎁</div></div></div>
-      <section className="roulette-prize-list" aria-label="Prizes on the wheel"><h2>Prizes on the wheel</h2><div>{state.prizes.map(prize => <span className="roulette-prize-chip" key={prize.id}><i style={{ backgroundColor: prize.color }} aria-hidden="true" />{prize.label}</span>)}</div></section>
+      <div className={`roulette-wheel-frame ${spinning ? 'roulette-is-spinning' : ''}`}><span className="roulette-pointer" aria-hidden="true">▼</span><div className="roulette-wheel" style={{ background: wheelBackground, transform: `rotate(${rotation}deg)`, transitionDuration: `${spinDuration}ms` }}><svg className="roulette-wheel-labels" viewBox="0 0 400 400" aria-label={`Wheel prizes: ${state.prizes.map(prize => prize.label).join(', ')}`} role="img">{state.prizes.map((prize, index) => { const angle = index * segment + segment / 2; const radians = angle * Math.PI / 180; const x = 200 + Math.sin(radians) * 132; const y = 200 - Math.cos(radians) * 132; const textAngle = angle + 90 + (angle >= 90 && angle < 270 ? 180 : 0); return <text key={prize.id} x={x} y={y} transform={`rotate(${textAngle} ${x} ${y})`}>{prize.label}</text>; })}</svg><div className="roulette-wheel-hub">🎁</div></div></div>
       {error && <p className="auth-error" role="alert">{error}</p>}
       {winner && <div className="roulette-winner" role="status" aria-live="polite"><span aria-hidden="true">✨</span><h2>Congratulations, {winner.name}!</h2><p>You won <strong>{winner.prize}</strong> on attempt {winner.attempt}!</p></div>}
       <button className="auth-button roulette-spin-button" disabled={spinning || state.remaining === 0} onClick={() => void spin()}>{spinning ? 'Spinning…' : state.remaining ? 'SPIN' : 'No attempts left'}</button>
